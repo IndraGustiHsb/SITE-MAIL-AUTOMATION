@@ -104,7 +104,7 @@ function render(){
  $('rows').innerHTML=shown.length?shown.map(s=>{const f=matchFile(s.SITE_ID);return '<tr><td><input type="checkbox" class="pick" data-id="'+encodeURIComponent(s.SITE_ID)+'" '+(s.selected?'checked':'')+'></td><td><b>'+esc(s.SITE_ID)+'</b></td><td>'+esc(s.EMAIL_TO)+'</td><td>'+(f?'<span class="tag">'+esc(f.name)+'</span>':'<span class="tag warn">Belum ada</span>')+'</td><td><span class="tag '+(f?'':'warn')+'">'+(f?'READY':'CHECK FILE')+'</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">Tidak ada site yang cocok.</td></tr>';
  document.querySelectorAll('.pick').forEach(c=>c.addEventListener('change',()=>{const s=sites.find(x=>x.SITE_ID===decodeURIComponent(c.dataset.id));if(s)s.selected=c.checked;render()}));
  const count=sites.filter(s=>s.selected).length;
- $('selected').textContent=count+' site dipilih';$('total').textContent=sites.length;
+ $('selected').textContent=count+' site dipilih';$('total').textContent=sites.length;$('sent').innerHTML='0 <small>/ '+sites.length+'</small>';
  $('ready').textContent=sites.filter(s=>matchFile(s.SITE_ID)).length;
  $('attention').textContent=sites.filter(s=>!matchFile(s.SITE_ID)).length;
  $('preview').disabled=!count;$('master').checked=!!sites.length&&count===sites.length;
