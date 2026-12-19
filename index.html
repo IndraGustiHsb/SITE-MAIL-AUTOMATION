@@ -55,6 +55,8 @@ input[type=checkbox]{accent-color:#287fe7;width:15px;height:15px;vertical-align:
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
 @media(max-width:560px){header{padding:0 14px;height:70px}.brand{font-size:11px;letter-spacing:.6px}.logo{width:36px;height:36px}.status{font-size:10px;padding:8px 9px}main{padding:18px 13px}.grid{gap:9px}.card{padding:15px;border-radius:14px}.metric{font-size:26px}.upload-grid{grid-template-columns:1fr}.heading h1{font-size:22px}.heading{align-items:start;gap:8px;flex-direction:column}}
 
+
+.modal{display:none;position:fixed;inset:0;z-index:20;background:#14274488;backdrop-filter:blur(5px);padding:22px;overflow:auto}.modal.open{display:block}.modalbox{max-width:900px;margin:25px auto;background:#fff;border:1px solid #dce8f8;border-radius:20px;padding:24px;box-shadow:0 25px 80px #102b5540}.modalhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.modalhead h2{margin:6px 0;color:#17345e}.mailpaper{border:1px solid #e2eaf5;border-radius:14px;padding:22px;margin:14px 0;background:linear-gradient(180deg,#fff,#fbfdff)}.mailmeta{font-size:12px;color:#7184a3;line-height:1.8;border-bottom:1px solid #edf1f7;padding-bottom:12px;margin-bottom:16px}.mailpaper h3{font-size:16px;color:#17345e}.mailpaper table{min-width:0}.mailpaper th{width:42%}.mailpaper .mailfoot{margin-top:18px;color:#526987;font-size:12px;line-height:1.7}.previewchart{height:190px;max-width:100%;margin:12px 0}.attachment-chip{display:inline-flex;padding:7px 11px;border-radius:9px;background:#e8f8f3;color:#078b69;font-weight:700;font-size:12px;margin-top:8px}@media(max-width:600px){.modal{padding:8px}.modalbox{padding:14px;margin:8px auto}.mailpaper{padding:14px}}
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">S</div><div>SITE MAIL AUTOMATION<div class="sub">REPORT DISTRIBUTION CONTROL</div></div></div><div class="status">● Outlook 365 · Belum dihubungkan</div></header>
@@ -69,8 +71,8 @@ input[type=checkbox]{accent-color:#287fe7;width:15px;height:15px;vertical-align:
 <div class="layout">
 <div>
 <section class="card"><h2>01 · DATA & FILE LAPORAN</h2><div class="upload-grid">
-<div class="drop"><div class="eyebrow">DATA SOURCE</div><strong>Upload Excel daftar site</strong><input id="excel" type="file" accept=".xlsx,.xls,.csv"><small>Kolom wajib: SITE_ID dan EMAIL_TO. SUBJECT opsional. Data diambil dari sheet pertama.</small></div>
-<div class="drop"><div class="eyebrow">ATTACHMENTS</div><strong>Upload file laporan site</strong><input id="reports" type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.zip"><small>Nama file sebaiknya memuat SITE_ID, contoh SITE001.pdf.</small></div>
+<div class="drop"><div class="eyebrow">DATA SOURCE</div><strong>Upload Excel daftar site</strong><input id="excel" type="file" accept=".xlsx,.xls,.csv"><small>Kolom wajib: SITE_ID dan EMAIL_TO. Kolom performansi lain otomatis masuk ke preview email.</small></div>
+<div class="drop"><div class="eyebrow">ATTACHMENTS</div><strong>Upload file laporan site</strong><input id="reports" type="file" multiple accept=".xlsx,.xls,.csv"><small>Upload file Excel per site. Nama file harus memuat SITE_ID, contoh SITE001.xlsx.</small></div>
 </div><div class="actions"><span class="muted" id="fileinfo">Belum ada file yang dimuat.</span><button class="btn secondary" id="clear">Bersihkan data</button></div></section>
 <section class="card" style="margin-top:16px"><h2>02 · PILIH SITE TUJUAN</h2><div class="toolbar"><input class="field" id="search" placeholder="Cari SITE ID atau email..."><button class="btn secondary" id="all">Pilih semua</button><button class="btn secondary" id="none">Batal pilih</button></div>
 <div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="master"></th><th>SITE ID</th><th>EMAIL TUJUAN</th><th>LAMPIRAN</th><th>STATUS</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Upload file Excel untuk menampilkan daftar site.</td></tr></tbody></table></div>
@@ -83,23 +85,76 @@ input[type=checkbox]{accent-color:#287fe7;width:15px;height:15px;vertical-align:
 <section class="card" style="margin-top:16px"><h2>ALUR PENGIRIMAN</h2><div class="activity"><span class="dot"></span><span>Upload Excel & laporan masing-masing site</span></div><div class="activity"><span class="dot"></span><span>Pilih site yang diminta</span></div><div class="activity"><span class="dot"></span><span>Preview email, tabel, grafik dan lampiran</span></div><div class="activity"><span class="dot"></span><span>Hubungkan Outlook 365 untuk pengiriman aktual</span></div></section>
 </aside>
 </div>
+<div id="previewModal" class="modal" aria-hidden="true"><div class="modalbox"><div class="modalhead"><div><div class="eyebrow">EMAIL CONTENT PREVIEW</div><h2 id="modalTitle">Preview Email</h2></div><button class="btn secondary" id="closePreview">Tutup ✕</button></div><div id="previewContent"></div></div></div>
 <div class="notice">MODE SETUP: halaman ini berjalan di browser dan belum mengirim email. Pengiriman aktual memerlukan backend aman (Microsoft Entra ID + Microsoft Graph) agar kredensial Outlook tidak tersimpan di GitHub Pages. Jangan upload password atau client secret ke halaman ini.</div>
 </main>
 <script>
 let sites=[],files=[],chart;
 const $=id=>document.getElementById(id);
+const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function log(msg){const el=document.createElement('div');el.className='activity';el.innerHTML='<span class="dot"></span><span></span>';el.lastChild.textContent=msg;$('activity').prepend(el)}
-function matchFile(site){const key=String(site).toLowerCase().replace(/[^a-z0-9]/g,'');return files.find(f=>f.name.toLowerCase().replace(/[^a-z0-9]/g,'').includes(key))}
-function render(){const q=$('search').value.toLowerCase();const shown=sites.filter(s=>s.SITE_ID.toLowerCase().includes(q)||s.EMAIL_TO.toLowerCase().includes(q));$('rows').innerHTML=shown.length?shown.map(s=>{const f=matchFile(s.SITE_ID);return '<tr><td><input type="checkbox" class="pick" data-id="'+encodeURIComponent(s.SITE_ID)+'" '+(s.selected?'checked':'')+'></td><td><b>'+esc(s.SITE_ID)+'</b></td><td>'+esc(s.EMAIL_TO)+'</td><td>'+ (f?'<span class="tag">'+esc(f.name)+'</span>':'<span class="tag warn">Belum ada</span>')+'</td><td><span class="tag '+(f?'':'warn')+'">'+(f?'READY':'CHECK FILE')+'</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">Tidak ada site yang cocok.</td></tr>';
-document.querySelectorAll('.pick').forEach(c=>c.addEventListener('change',()=>{const id=decodeURIComponent(c.dataset.id);const s=sites.find(x=>x.SITE_ID===id);if(s)s.selected=c.checked;update()}));
-const count=sites.filter(s=>s.selected).length;$('selected').textContent=count+' site dipilih';$('total').textContent=sites.length;$('ready').textContent=sites.filter(s=>matchFile(s.SITE_ID)).length;$('attention').textContent=sites.filter(s=>!matchFile(s.SITE_ID)).length;$('preview').disabled=!count;$('master').checked=!!sites.length&&count===sites.length;drawChart()}
-function update(){render()}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('excel').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=await f.arrayBuffer();const wb=XLSX.read(data);const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!raw.length)throw Error('Sheet pertama kosong.');const keys=Object.keys(raw[0]);const find=k=>keys.find(x=>x.trim().toUpperCase().replace(/[ _-]/g,'')===k);const sk=find('SITEID'),ek=find('EMAILTO'),sub=find('SUBJECT');if(!sk||!ek)throw Error('Kolom SITE_ID dan EMAIL_TO wajib tersedia.');sites=raw.map(r=>({SITE_ID:String(r[sk]).trim(),EMAIL_TO:String(r[ek]).trim(),SUBJECT:sub?String(r[sub]).trim():'',selected:false})).filter(s=>s.SITE_ID&&s.EMAIL_TO);$('fileinfo').textContent=f.name+' · '+sites.length+' site';log('Excel dimuat: '+sites.length+' site.');render()}catch(err){alert(err.message)}});
-$('reports').addEventListener('change',e=>{files=Array.from(e.target.files||[]);$('fileinfo').textContent=sites.length+' site · '+files.length+' file laporan';log(files.length+' file laporan ditambahkan.');render()});
-$('search').addEventListener('input',render);$('all').onclick=()=>{sites.forEach(s=>s.selected=true);render()};$('none').onclick=()=>{sites.forEach(s=>s.selected=false);render()};$('master').onchange=e=>{sites.forEach(s=>s.selected=e.target.checked);render()};
+function matchFile(site){const key=norm(site);return files.find(f=>{const n=norm(f.name.replace(/\.[^.]+$/,''));return n===key||n.startsWith(key)||n.includes(key)})}
+function isMeta(k){return ['SITEID','EMAILTO','SUBJECT','SITENAME','EMAILCC','EMAILBCC','RECIPIENT'].includes(norm(k))}
+function metricsFor(s){return Object.entries(s.raw||{}).filter(([k,v])=>!isMeta(k)&&String(v??'').trim()!=='')}
+function fmt(v){if(v instanceof Date)return v.toLocaleString('id-ID');if(typeof v==='number')return v.toLocaleString('id-ID',{maximumFractionDigits:3});return String(v)}
+function render(){
+ const q=$('search').value.toLowerCase();
+ const shown=sites.filter(s=>s.SITE_ID.toLowerCase().includes(q)||s.EMAIL_TO.toLowerCase().includes(q));
+ $('rows').innerHTML=shown.length?shown.map(s=>{const f=matchFile(s.SITE_ID);return '<tr><td><input type="checkbox" class="pick" data-id="'+encodeURIComponent(s.SITE_ID)+'" '+(s.selected?'checked':'')+'></td><td><b>'+esc(s.SITE_ID)+'</b></td><td>'+esc(s.EMAIL_TO)+'</td><td>'+(f?'<span class="tag">'+esc(f.name)+'</span>':'<span class="tag warn">Belum ada</span>')+'</td><td><span class="tag '+(f?'':'warn')+'">'+(f?'READY':'CHECK FILE')+'</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">Tidak ada site yang cocok.</td></tr>';
+ document.querySelectorAll('.pick').forEach(c=>c.addEventListener('change',()=>{const s=sites.find(x=>x.SITE_ID===decodeURIComponent(c.dataset.id));if(s)s.selected=c.checked;render()}));
+ const count=sites.filter(s=>s.selected).length;
+ $('selected').textContent=count+' site dipilih';$('total').textContent=sites.length;
+ $('ready').textContent=sites.filter(s=>matchFile(s.SITE_ID)).length;
+ $('attention').textContent=sites.filter(s=>!matchFile(s.SITE_ID)).length;
+ $('preview').disabled=!count;$('master').checked=!!sites.length&&count===sites.length;
+ drawChart();
+}
+$('excel').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});
+  const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  if(!raw.length)throw Error('Sheet pertama kosong.');
+  const keys=Object.keys(raw[0]);const find=k=>keys.find(x=>norm(x)===k);
+  const sk=find('SITEID'),ek=find('EMAILTO'),sub=find('SUBJECT');
+  if(!sk||!ek)throw Error('Kolom SITE_ID dan EMAIL_TO wajib tersedia.');
+  sites=raw.map(r=>({SITE_ID:String(r[sk]).trim(),EMAIL_TO:String(r[ek]).trim(),SUBJECT:sub?String(r[sub]).trim():'',raw:r,selected:false}))
+   .filter(s=>s.SITE_ID&&s.EMAIL_TO);
+  if(!sites.length)throw Error('Tidak ditemukan baris dengan SITE_ID dan EMAIL_TO.');
+  $('fileinfo').textContent=f.name+' · '+sites.length+' site · '+metricsFor(sites[0]).length+' kolom performansi';
+  log('Excel utama dimuat: '+sites.length+' site dan data performansi terbaca.');render();
+ }catch(err){alert(err.message)}
+});
+$('reports').addEventListener('change',e=>{
+ files=Array.from(e.target.files||[]).filter(f=>/\.(xlsx|xls|csv)$/i.test(f.name));
+ $('fileinfo').textContent=sites.length+' site · '+files.length+' lampiran Excel';
+ log(files.length+' file lampiran Excel ditambahkan.');render();
+});
+$('search').addEventListener('input',render);
+$('all').onclick=()=>{sites.forEach(s=>s.selected=true);render()};
+$('none').onclick=()=>{sites.forEach(s=>s.selected=false);render()};
+$('master').onchange=e=>{sites.forEach(s=>s.selected=e.target.checked);render()};
 $('clear').onclick=()=>{sites=[];files=[];$('excel').value='';$('reports').value='';$('fileinfo').textContent='Belum ada file yang dimuat.';render();log('Data lokal dibersihkan.')};
-$('preview').onclick=()=>{const chosen=sites.filter(s=>s.selected);const missing=chosen.filter(s=>!matchFile(s.SITE_ID));const list=chosen.map(s=>s.SITE_ID+' → '+s.EMAIL_TO+' | '+(matchFile(s.SITE_ID)?.name||'LAMPIRAN BELUM ADA')).join('\n');alert('PREVIEW DAFTAR EMAIL\n\n'+list+'\n\n'+(missing.length?missing.length+' site belum memiliki lampiran.':'Semua site terpilih memiliki file laporan.')+'\n\nPengiriman email belum aktif; backend Outlook 365 perlu disiapkan.');log('Preview dibuat untuk '+chosen.length+' site terpilih.')};
-function drawChart(){const ready=sites.filter(s=>matchFile(s.SITE_ID)).length,missing=sites.length-ready;if(chart)chart.destroy();chart=new Chart($('chart'),{type:'doughnut',data:{labels:['Siap','Lampiran belum ada'],datasets:[{data:[ready,missing],backgroundColor:['#31d6a0','#ffb454'],borderWidth:0}]},options:{plugins:{legend:{position:'bottom',labels:{color:'#aebed3',padding:18}}},cutout:'70%'}})}
-$('sent').innerHTML='0 <small>/ '+sites.length+'</small>';drawChart();$('clock').textContent=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});
+function emailHtml(s){
+ const f=matchFile(s.SITE_ID),m=metricsFor(s);
+ const rows=m.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(fmt(v))+'</td></tr>').join('');
+ return '<article class="mailpaper"><div class="mailmeta"><b>To:</b> '+esc(s.EMAIL_TO)+'<br><b>Subject:</b> '+esc(s.SUBJECT||('SITE PERFORMANCE REPORT – '+s.SITE_ID))+'</div><h3>Dear Team '+esc(s.SITE_ID)+',</h3><p>Berikut kami sampaikan ringkasan performansi untuk site <b>'+esc(s.SITE_ID)+'</b> berdasarkan data Excel yang diunggah.</p><h3>Performance Summary</h3><div class="tablewrap"><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="2">Tidak ada kolom performansi selain identitas site.</td></tr>')+'</tbody></table></div><p>Mohon review laporan terlampir untuk informasi lebih lanjut.</p><b>Attachment</b><br>'+(f?'<span class="attachment-chip">▣ '+esc(f.name)+'</span>':'<span class="tag warn">Lampiran belum ditemukan</span>')+'<div class="mailfoot">Best Regards,<br><b>Network Operation Team</b><br><span style="color:#8294ad">Automated Site Report Distribution</span></div></article>';
+}
+$('preview').onclick=()=>{
+ const chosen=sites.filter(s=>s.selected);
+ $('modalTitle').textContent='Preview Email · '+chosen.length+' Site';
+ $('previewContent').innerHTML=chosen.map(emailHtml).join('');
+ $('previewModal').classList.add('open');$('previewModal').setAttribute('aria-hidden','false');
+ log('Preview email dibuat untuk '+chosen.length+' site.');
+};
+$('closePreview').onclick=()=>{$('previewModal').classList.remove('open');$('previewModal').setAttribute('aria-hidden','true')};
+$('previewModal').addEventListener('click',e=>{if(e.target===$('previewModal'))$('closePreview').click()});
+function drawChart(){
+ const ready=sites.filter(s=>matchFile(s.SITE_ID)).length,missing=sites.length-ready;
+ if(chart)chart.destroy();
+ chart=new Chart($('chart'),{type:'doughnut',data:{labels:['Siap','Lampiran belum ada'],datasets:[{data:[ready,missing],backgroundColor:['#0aaf83','#ef8b20'],borderWidth:0}]},options:{plugins:{legend:{position:'bottom',labels:{color:'#7184a3',padding:18}}},cutout:'70%'}});
+}
+$('sent').innerHTML='0 <small>/ 0</small>';drawChart();
+$('clock').textContent=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});
 </script></body></html>
