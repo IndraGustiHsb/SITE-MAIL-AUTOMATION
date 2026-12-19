@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SITE MAIL AUTOMATION</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#080d18;--panel:#101a2b;--panel2:#142238;--line:#263750;--text:#edf4ff;--muted:#8fa3bf;--cyan:#40d9f5;--green:#31d6a0;--orange:#ffb454;--red:#ff6b78}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#122b49 0,transparent 38%),var(--bg);color:var(--text);font:14px Inter,Segoe UI,Arial,sans-serif}
+header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:#0a1220d9;position:sticky;top:0;z-index:2;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:1.5px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#20c8ed,#2563eb);display:grid;place-items:center;color:#04101d;font-weight:900;font-size:19px}.sub{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:4px}
+.status{border:1px solid #2c5362;background:#102a35;color:var(--cyan);padding:9px 13px;border-radius:20px;font-size:12px}
+main{max-width:1450px;margin:auto;padding:28px}.heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:2px;font-weight:700}.heading h1{margin:8px 0 5px;font-size:27px}.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:18px}.card{background:linear-gradient(145deg,#142238,#0e1828);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.metric-label{color:var(--muted);font-size:12px}.metric{font-size:29px;font-weight:800;margin-top:10px}.metric small{font-size:12px;color:var(--muted);font-weight:500}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.9fr);gap:16px}.card h2{font-size:15px;margin:0 0 16px}.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.drop{border:1px dashed #3a5879;background:#0b1727;border-radius:12px;padding:18px;min-height:125px}.drop strong{display:block;margin:8px 0}.drop input{width:100%;font-size:12px;color:var(--muted)}.drop small{color:var(--muted);display:block;margin-top:7px;line-height:1.5}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:17px 0}.toolbar input{flex:1;min-width:180px}.field,button{border:1px solid var(--line);background:#0b1727;color:var(--text);padding:10px 12px;border-radius:9px;font:inherit}.btn{cursor:pointer;background:#12364b;border-color:#1a7894;color:#9beeff;font-weight:700}.btn.secondary{background:#172337;border-color:#34445c;color:#d4e1f3}.btn:disabled{opacity:.45;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;min-width:570px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #22334b;font-size:12px}th{color:var(--muted);font-weight:600}td{color:#dce8f7}.tablewrap{overflow:auto}.tag{padding:5px 8px;border-radius:20px;background:#173b35;color:var(--green);font-size:10px}.tag.warn{background:#3a2d1c;color:var(--orange)}.tag.bad{background:#3a202b;color:var(--red)}
+.activity{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid #22334b;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-top:4px;flex:none}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}.notice{font-size:11px;line-height:1.6;color:var(--muted);margin-top:15px;padding:12px;border-radius:9px;background:#0b1727;border:1px solid #263750}
+.empty{text-align:center;color:var(--muted);padding:30px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:560px){header{padding:0 15px}main{padding:18px 13px}.grid{gap:9px}.card{padding:14px}.metric{font-size:24px}.upload-grid{grid-template-columns:1fr}.heading h1{font-size:22px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">S</div><div>SITE MAIL AUTOMATION<div class="sub">REPORT DISTRIBUTION CONTROL</div></div></div><div class="status">● Outlook 365 · Belum dihubungkan</div></header>
+<main>
+<div class="heading"><div><div class="eyebrow">SERVICE OPERATIONS / MAIL CENTER</div><h1>Dashboard Pengiriman Laporan</h1><div class="muted">Kelola laporan dan distribusi email per site dalam satu tempat.</div></div><div class="muted" id="clock"></div></div>
+<section class="grid">
+<div class="card"><div class="metric-label">TOTAL SITE</div><div class="metric" id="total">0</div></div>
+<div class="card"><div class="metric-label">SIAP DIPROSES</div><div class="metric" id="ready">0</div></div>
+<div class="card"><div class="metric-label">EMAIL TERKIRIM</div><div class="metric" id="sent">0 <small>/ 0</small></div></div>
+<div class="card"><div class="metric-label">PERLU PERHATIAN</div><div class="metric" id="attention">0</div></div>
+</section>
+<div class="layout">
+<div>
+<section class="card"><h2>01 · DATA & FILE LAPORAN</h2><div class="upload-grid">
+<div class="drop"><div class="eyebrow">DATA SOURCE</div><strong>Upload Excel daftar site</strong><input id="excel" type="file" accept=".xlsx,.xls,.csv"><small>Kolom wajib: SITE_ID dan EMAIL_TO. SUBJECT opsional. Data diambil dari sheet pertama.</small></div>
+<div class="drop"><div class="eyebrow">ATTACHMENTS</div><strong>Upload file laporan site</strong><input id="reports" type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.zip"><small>Nama file sebaiknya memuat SITE_ID, contoh SITE001.pdf.</small></div>
+</div><div class="actions"><span class="muted" id="fileinfo">Belum ada file yang dimuat.</span><button class="btn secondary" id="clear">Bersihkan data</button></div></section>
+<section class="card" style="margin-top:16px"><h2>02 · PILIH SITE TUJUAN</h2><div class="toolbar"><input class="field" id="search" placeholder="Cari SITE ID atau email..."><button class="btn secondary" id="all">Pilih semua</button><button class="btn secondary" id="none">Batal pilih</button></div>
+<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="master"></th><th>SITE ID</th><th>EMAIL TUJUAN</th><th>LAMPIRAN</th><th>STATUS</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Upload file Excel untuk menampilkan daftar site.</td></tr></tbody></table></div>
+<div class="actions"><span class="muted" id="selected">0 site dipilih</span><button class="btn" id="preview" disabled>Preview email terpilih ↗</button></div>
+</section>
+</div>
+<aside>
+<section class="card"><h2>RINGKASAN DISTRIBUSI</h2><canvas id="chart" height="220"></canvas><div class="notice">Grafik ini menampilkan kesiapan data lokal. Status terkirim akan diperbarui setelah koneksi backend Microsoft 365 diaktifkan.</div></section>
+<section class="card" style="margin-top:16px"><h2>AKTIVITAS TERBARU</h2><div id="activity"><div class="activity"><span class="dot"></span><span>Dashboard siap. Silakan upload Excel dan file laporan.</span></div></div></section>
+<section class="card" style="margin-top:16px"><h2>ALUR PENGIRIMAN</h2><div class="activity"><span class="dot"></span><span>Upload Excel & laporan masing-masing site</span></div><div class="activity"><span class="dot"></span><span>Pilih site yang diminta</span></div><div class="activity"><span class="dot"></span><span>Preview email, tabel, grafik dan lampiran</span></div><div class="activity"><span class="dot"></span><span>Hubungkan Outlook 365 untuk pengiriman aktual</span></div></section>
+</aside>
+</div>
+<div class="notice">MODE SETUP: halaman ini berjalan di browser dan belum mengirim email. Pengiriman aktual memerlukan backend aman (Microsoft Entra ID + Microsoft Graph) agar kredensial Outlook tidak tersimpan di GitHub Pages. Jangan upload password atau client secret ke halaman ini.</div>
+</main>
+<script>
+let sites=[],files=[],chart;
+const $=id=>document.getElementById(id);
+function log(msg){const el=document.createElement('div');el.className='activity';el.innerHTML='<span class="dot"></span><span></span>';el.lastChild.textContent=msg;$('activity').prepend(el)}
+function matchFile(site){const key=String(site).toLowerCase().replace(/[^a-z0-9]/g,'');return files.find(f=>f.name.toLowerCase().replace(/[^a-z0-9]/g,'').includes(key))}
+function render(){const q=$('search').value.toLowerCase();const shown=sites.filter(s=>s.SITE_ID.toLowerCase().includes(q)||s.EMAIL_TO.toLowerCase().includes(q));$('rows').innerHTML=shown.length?shown.map(s=>{const f=matchFile(s.SITE_ID);return '<tr><td><input type="checkbox" class="pick" data-id="'+encodeURIComponent(s.SITE_ID)+'" '+(s.selected?'checked':'')+'></td><td><b>'+esc(s.SITE_ID)+'</b></td><td>'+esc(s.EMAIL_TO)+'</td><td>'+ (f?'<span class="tag">'+esc(f.name)+'</span>':'<span class="tag warn">Belum ada</span>')+'</td><td><span class="tag '+(f?'':'warn')+'">'+(f?'READY':'CHECK FILE')+'</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">Tidak ada site yang cocok.</td></tr>';
+document.querySelectorAll('.pick').forEach(c=>c.addEventListener('change',()=>{const id=decodeURIComponent(c.dataset.id);const s=sites.find(x=>x.SITE_ID===id);if(s)s.selected=c.checked;update()}));
+const count=sites.filter(s=>s.selected).length;$('selected').textContent=count+' site dipilih';$('total').textContent=sites.length;$('ready').textContent=sites.filter(s=>matchFile(s.SITE_ID)).length;$('attention').textContent=sites.filter(s=>!matchFile(s.SITE_ID)).length;$('preview').disabled=!count;$('master').checked=!!sites.length&&count===sites.length;drawChart()}
+function update(){render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('excel').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=await f.arrayBuffer();const wb=XLSX.read(data);const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!raw.length)throw Error('Sheet pertama kosong.');const keys=Object.keys(raw[0]);const find=k=>keys.find(x=>x.trim().toUpperCase().replace(/[ _-]/g,'')===k);const sk=find('SITEID'),ek=find('EMAILTO'),sub=find('SUBJECT');if(!sk||!ek)throw Error('Kolom SITE_ID dan EMAIL_TO wajib tersedia.');sites=raw.map(r=>({SITE_ID:String(r[sk]).trim(),EMAIL_TO:String(r[ek]).trim(),SUBJECT:sub?String(r[sub]).trim():'',selected:false})).filter(s=>s.SITE_ID&&s.EMAIL_TO);$('fileinfo').textContent=f.name+' · '+sites.length+' site';log('Excel dimuat: '+sites.length+' site.');render()}catch(err){alert(err.message)}});
+$('reports').addEventListener('change',e=>{files=Array.from(e.target.files||[]);$('fileinfo').textContent=sites.length+' site · '+files.length+' file laporan';log(files.length+' file laporan ditambahkan.');render()});
+$('search').addEventListener('input',render);$('all').onclick=()=>{sites.forEach(s=>s.selected=true);render()};$('none').onclick=()=>{sites.forEach(s=>s.selected=false);render()};$('master').onchange=e=>{sites.forEach(s=>s.selected=e.target.checked);render()};
+$('clear').onclick=()=>{sites=[];files=[];$('excel').value='';$('reports').value='';$('fileinfo').textContent='Belum ada file yang dimuat.';render();log('Data lokal dibersihkan.')};
+$('preview').onclick=()=>{const chosen=sites.filter(s=>s.selected);const missing=chosen.filter(s=>!matchFile(s.SITE_ID));const list=chosen.map(s=>s.SITE_ID+' → '+s.EMAIL_TO+' | '+(matchFile(s.SITE_ID)?.name||'LAMPIRAN BELUM ADA')).join('\n');alert('PREVIEW DAFTAR EMAIL\n\n'+list+'\n\n'+(missing.length?missing.length+' site belum memiliki lampiran.':'Semua site terpilih memiliki file laporan.')+'\n\nPengiriman email belum aktif; backend Outlook 365 perlu disiapkan.');log('Preview dibuat untuk '+chosen.length+' site terpilih.')};
+function drawChart(){const ready=sites.filter(s=>matchFile(s.SITE_ID)).length,missing=sites.length-ready;if(chart)chart.destroy();chart=new Chart($('chart'),{type:'doughnut',data:{labels:['Siap','Lampiran belum ada'],datasets:[{data:[ready,missing],backgroundColor:['#31d6a0','#ffb454'],borderWidth:0}]},options:{plugins:{legend:{position:'bottom',labels:{color:'#aebed3',padding:18}}},cutout:'70%'}})}
+$('sent').innerHTML='0 <small>/ '+sites.length+'</small>';drawChart();$('clock').textContent=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});
+</script></body></html>
